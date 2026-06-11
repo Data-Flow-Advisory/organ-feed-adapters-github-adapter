@@ -1,0 +1,9 @@
+{
+  "inputs": [
+    {"name": "prs", "type": "PullRequestList", "required": false},
+    {"name": "issues", "type": "IssueList", "required": false}
+  ],
+  "outputs": [
+    {"name": "candidates", "type": "PendingItems"}
+  ]
+}

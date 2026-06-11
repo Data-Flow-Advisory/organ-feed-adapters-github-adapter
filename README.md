@@ -84,3 +84,30 @@ python -m pytest test_organ.py -q
 Fail-safe: malformed / empty `state` → empty candidate list, confidence `1.0`
 (nothing to do is a valid, confident decision); an internal error → empty list,
 confidence `0.0`.
+
+## Ports (connection standard)
+
+Per the orchestrator's `CONNECTORS.md`, this organ declares a typed `ports.json`
+so the composer can wire it by type:
+
+| Dir | Name | Type | Notes |
+|-----|------|------|-------|
+| in  | `prs`    | `PullRequestList` *(proposed)* | raw open PRs (gh fetch); `required: false` |
+| in  | `issues` | `IssueList` *(proposed)*       | raw open issues (gh fetch); `required: false` |
+| out | `candidates` | `PendingItems` | ranked feed candidates (each carries `atoms`) → consumed by `organ-prioritiser` |
+
+- **Output → `PendingItems`** is the vocabulary's author-intended target: its
+  `produced_by_eg` already lists this organ, and its element schema
+  (`{id, atoms}`) matches each candidate. The scalar outputs `pr_count` /
+  `issue_count` are derived diagnostics (mirrored in `self_metric`) and are
+  **not** connection ports. `context.now` is context, not a state input port.
+- **Inputs are PROPOSED types.** The shared vocabulary has no type for raw,
+  pre-mapping GitHub PR/issue arrays — these sit at the IO edge of the machine.
+  `PullRequestList` and `IssueList` are added to the vendored `types.json` with
+  `"proposed": true` and submitted here for upstream vocabulary review; do not
+  treat them as canonical until merged into `orchestrator/types.json`.
+- `types.json` is a **vendored snapshot** of `orchestrator@feat/drift-gate` so
+  conformance runs offline. The conformance check (`conformance_check.py`)
+  asserts `ports.json` parses, every declared type exists in the vocabulary, and
+  `decide` reads each declared input name (mutation-witnessed) and writes each
+  declared output name (sampled against the organ's own samples).
