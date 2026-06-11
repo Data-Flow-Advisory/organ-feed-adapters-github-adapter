@@ -1,0 +1,9 @@
+{
+  "inputs": [
+    {"name": "prs", "type": "GitHubBacklog", "required": false},
+    {"name": "issues", "type": "GitHubBacklog", "required": false}
+  ],
+  "outputs": [
+    {"name": "candidates", "type": "PendingItems"}
+  ]
+}
