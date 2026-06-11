@@ -256,3 +256,128 @@ def test_confidence_partial_when_some_skipped():
                      {"title": "skip"}]}
     result = decide(state, {"now": NOW})
     assert result["self_metric"]["confidence"] == 0.5
+
+
+# =====================================================================
+# Sample-file verdict pins.
+#
+# The conformance Action only SHAPE-checks each sample (top-level keys +
+# confidence present). That leaves CI blind to a verdict flip: a sample's
+# atoms / counts / correlation_ids could change (drift) or the organ's
+# decision could regress, and conformance would stay green. These tests
+# run each sample FILE on disk through run_organ() and pin the exact
+# verdict, with a disk<->pin drift guard so a sample added or removed
+# without updating the pins also fails CI.
+# =====================================================================
+import json as _json
+from pathlib import Path as _Path
+
+_SAMPLES_DIR = _Path(__file__).parent / "samples"
+
+# filename -> the load-bearing facts of its expected verdict.
+_SAMPLE_EXPECTATIONS = {
+    "01_mixed_prs_and_issues.json": {
+        "candidate_count": 4,
+        "pr_count": 2,
+        "issue_count": 2,
+        "skipped_count": 0,
+        "confidence": 1.0,
+        "correlation_ids": [
+            "github-pr-1200",
+            "github-pr-1201",
+            "github-issue-1300",
+            "github-issue-1305",
+        ],
+        "atoms": {
+            # review-ready PR -> urgency 1, 120 min since 10:00 updatedAt
+            "github-pr-1200": {"deadline_urgency": 1, "source_freshness_minutes": 120,
+                               "effort_est": None},
+            # draft PR -> urgency 3
+            "github-pr-1201": {"deadline_urgency": 3, "effort_est": None},
+            # bug label -> urgency 1, effort:2h -> 2.0
+            "github-issue-1300": {"deadline_urgency": 1, "effort_est": 2.0},
+            # docs only -> urgency 2, no effort
+            "github-issue-1305": {"deadline_urgency": 2, "effort_est": None},
+        },
+        "personas": {"Dev"},
+    },
+    "02_empty_backlog.json": {
+        "candidate_count": 0,
+        "pr_count": 0,
+        "issue_count": 0,
+        "skipped_count": 0,
+        "confidence": 1.0,
+        "correlation_ids": [],
+        "atoms": {},
+        "personas": set(),
+    },
+    "03_issues_only_urgent.json": {
+        "candidate_count": 2,
+        "pr_count": 0,
+        "issue_count": 2,
+        "skipped_count": 0,
+        "confidence": 1.0,
+        "correlation_ids": ["github-issue-1400", "github-issue-1401"],
+        "atoms": {
+            "github-issue-1400": {"deadline_urgency": 1, "effort_est": None},
+            "github-issue-1401": {"deadline_urgency": 2, "effort_est": 4.0},
+        },
+        "personas": {"Dev"},
+    },
+    "04_skipped_partial_confidence.json": {
+        "candidate_count": 1,
+        "pr_count": 1,
+        "issue_count": 0,
+        # one PR has no number -> skipped, confidence = 1/2
+        "skipped_count": 1,
+        "confidence": 0.5,
+        "correlation_ids": ["github-pr-1500"],
+        "atoms": {
+            "github-pr-1500": {"deadline_urgency": 1, "effort_est": None},
+        },
+        "personas": {"Dev"},
+    },
+}
+
+
+def test_samples_dir_matches_expectations():
+    """Drift guard: every sample on disk has a pinned verdict and vice versa."""
+    on_disk = {p.name for p in _SAMPLES_DIR.glob("*.json")}
+    pinned = set(_SAMPLE_EXPECTATIONS)
+    assert on_disk == pinned, (
+        f"sample files on disk {on_disk} != pinned expectations {pinned}; "
+        "add/update _SAMPLE_EXPECTATIONS when adding or removing a sample."
+    )
+
+
+def _run_sample(name):
+    with open(_SAMPLES_DIR / name) as fh:
+        return run_organ(_json.load(fh))
+
+
+def test_samples_conform():
+    """Pin the exact verdict of each sample FILE (not just its shape)."""
+    for name, exp in _SAMPLE_EXPECTATIONS.items():
+        result = _run_sample(name)
+        out = result["output"]
+        sm = result["self_metric"]
+        cands = out["candidates"]
+
+        assert len(cands) == exp["candidate_count"], f"{name}: candidate_count"
+        assert out["pr_count"] == exp["pr_count"], f"{name}: pr_count"
+        assert out["issue_count"] == exp["issue_count"], f"{name}: issue_count"
+        assert sm["skipped_count"] == exp["skipped_count"], f"{name}: skipped_count"
+        assert sm["confidence"] == exp["confidence"], f"{name}: confidence"
+
+        assert [c["correlation_id"] for c in cands] == exp["correlation_ids"], \
+            f"{name}: correlation_ids/order"
+
+        # every candidate routes to the Dev persona (Phase 1 fixed routing)
+        assert {c["target_persona"] for c in cands} == exp["personas"], \
+            f"{name}: personas"
+
+        by_corr = {c["correlation_id"]: c for c in cands}
+        for corr, atom_pins in exp["atoms"].items():
+            atoms = by_corr[corr]["atoms"]
+            for key, want in atom_pins.items():
+                assert atoms[key] == want, f"{name}: {corr}.atoms[{key}]"

@@ -1,0 +1,20 @@
+{
+  "state": {
+    "prs": [
+      {
+        "number": 1500,
+        "title": "Fix flaky voice test",
+        "isDraft": false,
+        "html_url": "https://github.com/jdogweb/discovery-engine/pull/1500",
+        "updatedAt": "2026-06-11T11:00:00Z"
+      },
+      {
+        "title": "malformed PR with no number",
+        "isDraft": false,
+        "updatedAt": "2026-06-11T11:00:00Z"
+      }
+    ],
+    "issues": []
+  },
+  "context": {"now": "2026-06-11T12:00:00Z"}
+}
