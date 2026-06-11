@@ -256,3 +256,61 @@ def test_confidence_partial_when_some_skipped():
                      {"title": "skip"}]}
     result = decide(state, {"now": NOW})
     assert result["self_metric"]["confidence"] == 0.5
+
+
+# ---------------------------------------------------------------- ports manifest
+import json as _json
+from pathlib import Path as _Path
+
+_ROOT = _Path(__file__).parent
+
+
+def _load(name):
+    with open(_ROOT / name) as f:
+        return _json.load(f)
+
+
+def test_ports_json_parses_and_shape():
+    ports = _load("ports.json")
+    assert isinstance(ports["inputs"], list) and isinstance(ports["outputs"], list)
+    for p in ports["inputs"]:
+        assert {"name", "type"} <= set(p) and "required" in p
+    for p in ports["outputs"]:
+        assert {"name", "type"} <= set(p)
+
+
+def test_ports_types_exist_in_vocabulary():
+    ports = _load("ports.json")
+    vocab = _load("types.json")
+    types = vocab.get("types", vocab)
+    for p in ports["inputs"] + ports["outputs"]:
+        assert p["type"] in types, f"{p['type']} missing from vocabulary"
+
+
+def test_declared_input_names_are_read_by_decide():
+    # Mutation witness: dropping a declared input changes the output.
+    ports = _load("ports.json")
+    sample = _load("samples/01_mixed_prs_and_issues.json")
+    for p in ports["inputs"]:
+        name = p["name"]
+        assert sample["state"].get(name), f"sample lacks {name} to witness"
+        base = run_organ(sample)["output"]
+        mutated = _json.loads(_json.dumps(sample))
+        mutated["state"].pop(name, None)
+        after = run_organ(mutated)["output"]
+        assert base != after, f"decide does not read declared input '{name}'"
+
+
+def test_declared_output_names_are_written_by_decide():
+    ports = _load("ports.json")
+    sample = _load("samples/01_mixed_prs_and_issues.json")
+    out = run_organ(sample)["output"]
+    for p in ports["outputs"]:
+        assert p["name"] in out, f"decide does not write declared output '{p['name']}'"
+
+
+def test_candidates_output_carries_atoms_for_pendingitems_type():
+    # PendingItems element schema = {id, atoms}; each candidate carries atoms.
+    sample = _load("samples/01_mixed_prs_and_issues.json")
+    cands = run_organ(sample)["output"]["candidates"]
+    assert cands and all("atoms" in c for c in cands)
