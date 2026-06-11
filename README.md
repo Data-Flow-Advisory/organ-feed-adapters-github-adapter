@@ -73,11 +73,40 @@ becomes non-deterministic but the rest of the decision is unchanged).
 PRs are emitted before issues, each in input order (faithful to the source's
 append order — no re-ranking).
 
+## Ports (the connection standard)
+
+Per [`CONNECTORS.md`](https://github.com/Data-Flow-Advisory/orchestrator), this
+organ declares a typed [`ports.json`](ports.json) so the composer can wire it by
+type, not by coincidence:
+
+| direction | name | type | required | notes |
+|---|---|---|---|---|
+| input | `prs` | `GitHubBacklog` | no | raw open PRs (`state.get("prs")`) |
+| input | `issues` | `GitHubBacklog` | no | raw open issues (`state.get("issues")`) |
+| output | `candidates` | `PendingItems` | — | ranked APES candidates → `organ-prioritiser` |
+
+The output type is `PendingItems` — the vocabulary already names this organ as
+that type's producer, and `organ-prioritiser` as its consumer, so the
+discovery→build spine snaps together with no hand-wiring. The `pr_count` /
+`issue_count` keys under `output` are summary scalars (also in `self_metric`),
+not connection ports, so they are not declared.
+
+**New type proposed — `GitHubBacklog`.** No existing vocabulary type fits raw
+GitHub PRs/issues (`RawArtefacts` belongs to the discernment→decompose
+pipeline, not the feed spine). `GitHubBacklog` is added to the vendored
+[`types.json`](types.json) here and **proposed for the upstream vocabulary** in
+the PR — types are reviewed, not minted freely.
+
+`types.json` is a vendored snapshot of the orchestrator's vocabulary so the
+conformance check can validate port types **offline** (the orchestrator repo is
+private; a CI network fetch is not available). Keep it in sync when the upstream
+vocabulary changes.
+
 ## Run
 
 ```bash
 echo '{"state":{"prs":[],"issues":[]}}' | python3 organ.py
-python3 conformance_check.py
+python3 conformance_check.py          # contract + ports conformance
 python -m pytest test_organ.py -q
 ```
 

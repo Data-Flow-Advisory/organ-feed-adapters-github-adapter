@@ -1,4 +1,7 @@
 """Tests for the Feed Adapters — GitHub Adapter organ."""
+import json
+from pathlib import Path
+
 from organ import (
     decide,
     run_organ,
@@ -256,3 +259,63 @@ def test_confidence_partial_when_some_skipped():
                      {"title": "skip"}]}
     result = decide(state, {"now": NOW})
     assert result["self_metric"]["confidence"] == 0.5
+
+
+# ----------------------------------------------------------------- ports (CONNECTORS.md)
+_ROOT = Path(__file__).parent
+
+
+def _ports():
+    return json.loads((_ROOT / "ports.json").read_text())
+
+
+def _vocab():
+    return json.loads((_ROOT / "types.json").read_text())["types"]
+
+
+def test_ports_json_parses_and_has_shape():
+    ports = _ports()
+    assert isinstance(ports["inputs"], list) and isinstance(ports["outputs"], list)
+    for p in ports["inputs"] + ports["outputs"]:
+        assert "name" in p and "type" in p
+
+
+def test_ports_declares_state_keys_decide_reads():
+    # The organ reads `prs` and `issues` off state; ports must declare exactly those.
+    names = {p["name"] for p in _ports()["inputs"]}
+    assert names == {"prs", "issues"}
+
+
+def test_ports_declares_output_candidates():
+    names = {p["name"] for p in _ports()["outputs"]}
+    assert "candidates" in names
+
+
+def test_every_port_type_exists_in_vocabulary():
+    vocab = _vocab()
+    for p in _ports()["inputs"] + _ports()["outputs"]:
+        assert p["type"] in vocab, p["type"]
+
+
+def test_output_type_matches_vocabulary_producer():
+    # The vocabulary names this organ as the producer of PendingItems.
+    vocab = _vocab()
+    out_types = {p["type"] for p in _ports()["outputs"]}
+    assert "PendingItems" in out_types
+    assert "organ-feed-adapters-github-adapter" in vocab["PendingItems"]["produced_by_eg"]
+
+
+def test_declared_inputs_are_actually_read():
+    # Behavioural: a populated `prs` (and `issues`) port produces candidates.
+    pr_only = decide({"prs": [{"number": 1, "title": "t", "isDraft": False, "updatedAt": NOW}]}, {"now": NOW})
+    assert pr_only["output"]["candidates"], "prs input not read"
+    issue_only = decide({"issues": [{"number": 2, "title": "t", "labels": [], "updatedAt": NOW}]}, {"now": NOW})
+    assert issue_only["output"]["candidates"], "issues input not read"
+
+
+def test_declared_output_is_written_on_every_sample():
+    out_names = [p["name"] for p in _ports()["outputs"]]
+    for sf in sorted((_ROOT / "samples").glob("*.json")):
+        out = run_organ(json.loads(sf.read_text()))["output"]
+        for name in out_names:
+            assert name in out, (sf.name, name)
