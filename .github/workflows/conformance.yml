@@ -1,0 +1,21 @@
+name: conformance
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  conformance:
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["ubuntu-latest"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Contract and test verification
+        run: |
+          python3 conformance_check.py
+          python -m pip install --quiet pytest
+          python -m pytest test_organ.py -q

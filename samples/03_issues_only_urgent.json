@@ -1,0 +1,21 @@
+{
+  "state": {
+    "issues": [
+      {
+        "number": 1400,
+        "title": "Production 500 on /dashboard",
+        "labels": [{"name": "critical"}],
+        "html_url": "https://github.com/jdogweb/discovery-engine/issues/1400",
+        "updatedAt": "2026-06-11T11:30:00Z"
+      },
+      {
+        "number": 1401,
+        "title": "Add export button",
+        "labels": [{"name": "enhancement"}, {"name": "effort:4"}],
+        "html_url": "https://github.com/jdogweb/discovery-engine/issues/1401",
+        "updatedAt": "2026-06-05T11:30:00Z"
+      }
+    ]
+  },
+  "context": {"now": "2026-06-11T12:00:00Z"}
+}

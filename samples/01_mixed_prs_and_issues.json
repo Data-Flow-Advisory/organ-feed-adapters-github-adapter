@@ -1,0 +1,37 @@
+{
+  "state": {
+    "prs": [
+      {
+        "number": 1200,
+        "title": "Add Anthropic API streaming",
+        "isDraft": false,
+        "html_url": "https://github.com/jdogweb/discovery-engine/pull/1200",
+        "updatedAt": "2026-06-11T10:00:00Z"
+      },
+      {
+        "number": 1201,
+        "title": "WIP: refactor blueprint cache",
+        "isDraft": true,
+        "url": "https://github.com/jdogweb/discovery-engine/pull/1201",
+        "updatedAt": "2026-06-10T09:00:00Z"
+      }
+    ],
+    "issues": [
+      {
+        "number": 1300,
+        "title": "Crash on empty interview",
+        "labels": [{"name": "bug"}, {"name": "effort:2h"}],
+        "html_url": "https://github.com/jdogweb/discovery-engine/issues/1300",
+        "updatedAt": "2026-06-09T08:00:00Z"
+      },
+      {
+        "number": 1305,
+        "title": "Improve docs for theme packs",
+        "labels": [{"name": "docs"}],
+        "html_url": "https://github.com/jdogweb/discovery-engine/issues/1305",
+        "updatedAt": "2026-06-01T08:00:00Z"
+      }
+    ]
+  },
+  "context": {"now": "2026-06-11T12:00:00Z"}
+}
