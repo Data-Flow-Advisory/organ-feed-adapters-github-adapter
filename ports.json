@@ -1,0 +1,49 @@
+{
+  "organ": "organ-feed-adapters-github-adapter",
+  "kind": "pure-decider",
+  "capability": "Map already-fetched open GitHub PRs and issues into ranked always-fed feed candidates (APES atoms + Dev-persona directive + correlation_id). No fetch, no network, no subprocess.",
+  "source": "discovery-engine: app/services/feed_adapters/github_adapter.py",
+  "ports": {
+    "input": {
+      "transport": "stdin or ORGAN_INPUT env (file path)",
+      "schema": {
+        "state": {
+          "prs": "[{number, title, isDraft, updatedAt, html_url}]",
+          "issues": "[{number, title, labels:[{name}], updatedAt, html_url}]"
+        },
+        "context": {
+          "now": "ISO8601 reference time (optional; deterministic freshness)"
+        }
+      }
+    },
+    "output": {
+      "transport": "stdout",
+      "schema": {
+        "output": {
+          "candidates": "[{source_id, source_name, title, url, directive, target_persona, atoms, correlation_id, metadata}]",
+          "pr_count": "int",
+          "issue_count": "int"
+        },
+        "rationale": "str",
+        "self_metric": {"confidence": "float 0..1", "...": "counters"}
+      }
+    }
+  },
+  "_checked": {
+    "corpus_checked": "2026-06-11",
+    "oss_checked": "2026-06-11",
+    "corpus": {
+      "verdict": "DUPLICATE",
+      "ref": [
+        "Data-Flow-Advisory/organ-ae-adapters-github-pr-adapter",
+        "Data-Flow-Advisory/organ-ae-adapters-github-issue-source"
+      ],
+      "rationale": "Same capability — GitHub PRs/issues -> APES atoms (deadline_urgency/unblocks_count/effort_est) -> Dev directive -> correlation_id -> feed candidate. This organ is extracted from app/services/feed_adapters/github_adapter.py, which is the DORMANT twin of the LIVE app/services/ae_adapters/github_pr_source.py + github_issue_source.py. The canonical Always-Fed Fleet (always_fed_feeder.maybe_feed_from_state, wired into /persona-work/next) registers the ae_adapters sources; feed_adapters is consumed only by the secondary feed_loop.py path. The two organ-ae-adapters-github-* organs already cover this capability from the live source. Flagged via issue."
+    },
+    "oss": {
+      "verdict": "NO_ADOPT",
+      "ref": null,
+      "rationale": "The pure decision (map GitHub item dicts to APES feed candidates with the bespoke deadline_urgency/unblocks_count/effort_est atom schema, Dev-persona routing, and DFA correlation_id scheme) is domain-specific business logic with no off-the-shelf permissive equivalent. External backlog prioritizers (Ducalis, Zenhub) are SaaS, not embeddable pure deciders; WSJF/RICE/Eisenhower are methodologies, not code. The only OSS-replaceable component is GitHub fetching (PyGithub/octokit/gh), which this organ deliberately excludes — the spine performs the fetch."
+    }
+  }
+}
